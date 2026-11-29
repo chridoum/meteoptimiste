@@ -485,7 +485,7 @@ async function makeCard() {
   try { await document.fonts.ready; } catch (e) {}
   const p = place(), real = cache[p.id], mod = modOf(p.id), mine = S.view[p.id] === 'mine' && hasMod(mod);
   const m = mine ? applyMod(real, mod) : real, c = m.current, t = m.daily[0];
-  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const W = 1080, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d'), F = 'Inter, system-ui, sans-serif';
   const [a, b] = bgFor(c.code, c.isDay); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, a); g.addColorStop(1, b);
   x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -514,15 +514,12 @@ async function makeCard() {
   x.strokeStyle = '#FFD166'; x.lineWidth = 8; x.beginPath(); x.arc(0, 0, 140, 0, 2 * Math.PI); x.stroke();
   x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 122, 0, 2 * Math.PI); x.stroke();
   x.fillStyle = '#FFD166'; x.textAlign = 'center';
-  x.font = `700 20px ${F}`; x.fillText('C E R T I F I É E', 0, -38);
-  x.font = `800 27px ${F}`; x.fillText('MÉTÉOPTIMISTE', 0, 9);
-  x.font = `700 20px ${F}`; x.fillText('O P T I M I S T E', 0, 46);
-  x.font = `600 15px ${F}`; x.fillText(APP_LINK, 0, 80);
+  x.font = `700 20px ${F}`; x.fillText('C E R T I F I É E', 0, -30);
+  x.font = `800 27px ${F}`; x.fillText('MÉTÉOPTIMISTE', 0, 14);
+  let ls = 16; x.font = `600 ${ls}px ${F}`;
+  while (ls > 9 && x.measureText(APP_LINK).width > 196) { ls--; x.font = `600 ${ls}px ${F}`; }
+  x.fillText(APP_LINK, 0, 54);
   x.restore();
-  // pied
-  x.fillStyle = 'rgba(255,255,255,0.25)'; x.fillRect(72, H - 130, W - 144, 2);
-  x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `400 36px ${F}`; x.fillText('Crée ta météo sur ', 72, H - 66);
-  const w0 = x.measureText('Crée ta météo sur ').width; x.font = `700 36px ${F}`; x.fillText(APP_LINK, 72 + w0, H - 66);
   return cv;
 }
 $('shareBtn').onclick = async () => {
@@ -533,7 +530,7 @@ $('shareBtn').onclick = async () => {
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     const file = new File([blob], 'ma-meteo.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Ma météo à moi', text: 'Ma météo à moi, elle dit que… Crée la tienne sur ' + APP_LINK });
+      await navigator.share({ files: [file], text: 'Ma météo, elle dit pas ça.' });
       return;
     }
   } catch (e) { if (e && e.name === 'AbortError') return; }
