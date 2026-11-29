@@ -106,10 +106,48 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .share .acts{display:flex;gap:12px;margin-top:16px;width:100%;max-width:420px}
 .share p{font-size:14px;opacity:.85;text-align:center}
 .share a.btn{text-decoration:none}
+
+/* ciel animé */
+.sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1}
+.glow{position:absolute;top:-140px;right:-140px;width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.6) 0%,rgba(255,214,120,.2) 40%,transparent 70%);animation:pulse 6s ease-in-out infinite}
+.glow.moon{background:radial-gradient(circle,rgba(210,225,255,.35) 0%,rgba(210,225,255,.1) 40%,transparent 70%)}
+.rays{position:absolute;top:-380px;right:-380px;width:1000px;height:1000px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.07) 0 5deg,transparent 5deg 16deg);-webkit-mask:radial-gradient(circle,#000 15%,transparent 62%);mask:radial-gradient(circle,#000 15%,transparent 62%);animation:spin 90s linear infinite}
+.cl{position:absolute;left:-45%;border-radius:999px;background:#fff;filter:blur(20px);animation:drift linear infinite}
+.drop{position:absolute;top:-40px;width:2px;height:24px;border-radius:1px;background:linear-gradient(transparent,rgba(255,255,255,.6));animation:fall linear infinite}
+.flake{position:absolute;top:-12px;border-radius:50%;background:rgba(255,255,255,.9);animation:snow linear infinite}
+.star{position:absolute;border-radius:50%;background:#fff;animation:tw ease-in-out infinite}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;animation:flash 8s infinite}
+.fogband{position:absolute;left:-60%;width:220%;height:110px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);filter:blur(12px);animation:fogm ease-in-out infinite alternate}
+@keyframes pulse{50%{transform:scale(1.12);opacity:.8}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes drift{to{transform:translateX(200vw)}}
+@keyframes fall{to{transform:translate3d(-40px,115vh,0)}}
+@keyframes snow{25%{transform:translate(12px,28vh)}50%{transform:translate(-10px,56vh)}75%{transform:translate(14px,84vh)}to{transform:translate(0,112vh)}}
+@keyframes tw{50%{opacity:.15}}
+@keyframes flash{0%,90%,95%,100%{opacity:0}91%{opacity:.4}92%{opacity:.05}93.5%{opacity:.3}}
+@keyframes fogm{to{transform:translateX(22%)}}
+@keyframes float{50%{transform:translateY(-7px)}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+#heroIcon.spin svg{animation:spin 40s linear infinite}
+#heroIcon.float svg{animation:float 5s ease-in-out infinite}
+.wrap>*{animation:up .6s cubic-bezier(.2,.7,.2,1) both}
+.wrap>*:nth-child(4){animation-delay:.05s}.wrap>*:nth-child(5){animation-delay:.1s}.wrap>*:nth-child(6){animation-delay:.15s}.wrap>*:nth-child(7){animation-delay:.2s}.wrap>*:nth-child(8){animation-delay:.25s}.wrap>*:nth-child(9){animation-delay:.3s}.wrap>*:nth-child(10){animation-delay:.35s}
+.card{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12)}
+.hour{padding:8px 6px;border-radius:14px}
+.hour.now{background:rgba(255,255,255,.2)}
+.day{grid-template-columns:52px 30px 34px 1fr 34px;gap:8px}
+.day .lo{text-align:right;opacity:.8}.day .hi{font-weight:600}
+.tbar{height:6px;border-radius:3px;background:rgba(0,0,0,.22);position:relative}
+.tbar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.btn,.magic,.conds button,.round{transition:transform .12s}
+.btn:active,.magic:active,.conds button:active,.round:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.drop,.flake,.flash,.cl{display:none}}
 </style>
 </head>
 <body>
 <div class="app" id="app">
+  <div class="sky" id="sky" aria-hidden="true"></div>
   <div class="wrap">
     <div class="row">
       <div class="seg" role="group" aria-label="Météo affichée">
@@ -274,7 +312,7 @@ const DIRS = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest',
 const dirName = deg => DIRS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
 const place = () => S.places.find(p => p.id === S.current) || S.places[0] || DEFAULT_PLACE;
 const modOf = id => S.mods[id] || null;
-const hasMod = m => !!m && (m.offset || m.cond !== null && m.cond !== undefined || m.noRain || m.wind);
+const hasMod = m => !!(m && (m.offset || (m.cond !== null && m.cond !== undefined) || m.noRain || m.wind));
 
 /* ===== Données réelles ===== */
 async function fetchModel(p) {
@@ -349,19 +387,59 @@ function render() {
   document.querySelector('meta[name=theme-color]').setAttribute('content', a);
   const ic = iconFor(c.code, c.isDay);
   $('heroIcon').innerHTML = svg(ic, 64, ic === 'sun' ? '#FFD166' : '#FFFFFF', 1.8);
-  $('temp').textContent = r0(c.temp) + '°';
+  $('heroIcon').className = ic === 'sun' ? 'spin' : 'float';
+  renderSky(c.code, c.isDay);
+  countTo($('temp'), r0(c.temp));
   $('cond').textContent = label(c.code, c.isDay);
   $('minmax').textContent = `Max ${r0(today.max)}° · Min ${r0(today.min)}° · Ressenti ${r0(c.feels)}°`;
   $('realPill').hidden = !mine;
   if (mine) $('realPill').textContent = `En vrai : ${r0(real.current.temp)}°, ${label(real.current.code, real.current.isDay).toLowerCase()}`;
-  $('hours').innerHTML = m.hourly.map((h, i) => `<div class="hour"><div style="opacity:.85">${i === 0 ? 'Maint.' : h.time.slice(11, 13) + 'h'}</div>${svg(iconFor(h.code, h.isDay), 24)}<div class="t">${r0(h.temp)}°</div></div>`).join('');
-  $('days').innerHTML = m.daily.map((d, i) => `<div class="day"><div style="font-weight:500">${i === 0 ? 'Auj.' : esc(fmtDay(new Date(d.date + 'T12:00')))}</div><div>${svg(iconFor(d.code), 22)}</div><div class="mm"><span>${r0(d.min)}°</span><span>${r0(d.max)}°</span></div></div>`).join('');
+  $('hours').innerHTML = m.hourly.map((h, i) => `<div class="hour${i === 0 ? ' now' : ''}"><div style="opacity:.85">${i === 0 ? 'Maint.' : h.time.slice(11, 13) + 'h'}</div>${svg(iconFor(h.code, h.isDay), 24)}<div class="t">${r0(h.temp)}°</div></div>`).join('');
+  const wLo = Math.min(...m.daily.map(d => d.min)), wHi = Math.max(...m.daily.map(d => d.max)), span = Math.max(1, wHi - wLo);
+  $('days').innerHTML = m.daily.map((d, i) => `<div class="day"><div style="font-weight:500">${i === 0 ? 'Auj.' : esc(fmtDay(new Date(d.date + 'T12:00')))}</div><div>${svg(iconFor(d.code), 22)}</div><div class="lo">${r0(d.min)}°</div><div class="tbar"><i style="left:${(d.min - wLo) / span * 100}%;right:${(wHi - d.max) / span * 100}%;background:linear-gradient(90deg,${tColor(d.min)},${tColor(d.max)})"></i></div><div class="hi">${r0(d.max)}°</div></div>`).join('');
   $('stats').innerHTML = [
     ['Vent', r0(c.wind) + ' km/h', 'Venant du ' + dirName(c.windDir)],
     ['Précipitations', (Math.round(today.psum * 10) / 10).toString().replace('.', ',') + ' mm', 'Probabilité ' + r0(today.pp) + ' %'],
     ['Humidité', r0(c.hum) + ' %', ''],
     ['Indice UV', r0(today.uv), 'Lever ' + hhmm(today.sunrise) + ' · Coucher ' + hhmm(today.sunset)]
   ].map(([k, v, s]) => `<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`).join('');
+}
+
+/* ===== Ciel animé ===== */
+function tColor(t) {
+  const st = [[-5, [120, 160, 255]], [5, [130, 205, 255]], [12, [140, 230, 175]], [18, [255, 222, 120]], [25, [255, 170, 90]], [33, [255, 105, 85]]];
+  if (t <= st[0][0]) return 'rgb(' + st[0][1] + ')';
+  for (let i = 1; i < st.length; i++) if (t <= st[i][0]) {
+    const [a, ca] = st[i - 1], [b, cb] = st[i], f = (t - a) / (b - a);
+    return 'rgb(' + ca.map((v, j) => Math.round(v + (cb[j] - v) * f)) + ')';
+  }
+  return 'rgb(' + st[st.length - 1][1] + ')';
+}
+let skyKey = '';
+function renderSky(code, isDay) {
+  const k = kind(code), key = k + (isDay ? 'd' : 'n');
+  if (key === skyKey) return; skyKey = key;
+  const R = (a, b) => a + Math.random() * (b - a); let h = '';
+  if (!isDay && (k === 'sun' || k === 'partly')) {
+    h += '<div class="glow moon"></div>';
+    for (let i = 0; i < 45; i++) { const z = R(1, 2.6); h += `<i class="star" style="left:${R(0, 100)}%;top:${R(0, 70)}%;width:${z}px;height:${z}px;animation-duration:${R(2, 5)}s;animation-delay:-${R(0, 5)}s"></i>`; }
+  } else if (k === 'sun' || k === 'partly') h += '<div class="rays"></div><div class="glow"></div>';
+  if (k !== 'sun') {
+    const n = k === 'partly' ? 3 : 6, dark = k === 'storm' || k === 'rain';
+    for (let i = 0; i < n; i++) { const w = R(220, 460); h += `<i class="cl" style="top:${R(-5, 65)}vh;width:${w}px;height:${w * R(.25, .4)}px;opacity:${dark ? R(.06, .12) : R(.1, .22)};animation-duration:${R(70, 150)}s;animation-delay:-${R(0, 150)}s"></i>`; }
+  }
+  if (k === 'rain' || k === 'storm') for (let i = 0; i < 70; i++) h += `<i class="drop" style="left:${R(0, 115)}%;animation-duration:${R(.55, .95)}s;animation-delay:-${R(0, 1)}s;opacity:${R(.4, 1)}"></i>`;
+  if (k === 'storm') h += '<div class="flash"></div>';
+  if (k === 'snow') for (let i = 0; i < 55; i++) { const z = R(3, 7); h += `<i class="flake" style="left:${R(0, 100)}%;width:${z}px;height:${z}px;animation-duration:${R(7, 13)}s;animation-delay:-${R(0, 13)}s;opacity:${R(.5, 1)}"></i>`; }
+  if (k === 'fog') for (let i = 0; i < 5; i++) h += `<i class="fogband" style="top:${R(5, 90)}%;animation-duration:${R(18, 34)}s;animation-delay:-${R(0, 20)}s"></i>`;
+  $('sky').innerHTML = h;
+}
+function countTo(el, to) {
+  const from = el.dataset.v === undefined ? to - 6 : +el.dataset.v; el.dataset.v = to;
+  if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to + '°'; return; }
+  const t0 = performance.now(), dur = 700;
+  const step = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e) + '°'; if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 
 async function loadPlace(p) {
@@ -514,11 +592,9 @@ async function makeCard() {
   x.strokeStyle = '#FFD166'; x.lineWidth = 8; x.beginPath(); x.arc(0, 0, 140, 0, 2 * Math.PI); x.stroke();
   x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 122, 0, 2 * Math.PI); x.stroke();
   x.fillStyle = '#FFD166'; x.textAlign = 'center';
-  x.font = `700 20px ${F}`; x.fillText('C E R T I F I É E', 0, -30);
-  x.font = `800 27px ${F}`; x.fillText('MÉTÉOPTIMISTE', 0, 14);
-  let ls = 16; x.font = `600 ${ls}px ${F}`;
-  while (ls > 9 && x.measureText(APP_LINK).width > 196) { ls--; x.font = `600 ${ls}px ${F}`; }
-  x.fillText(APP_LINK, 0, 54);
+  x.font = `700 20px ${F}`; x.fillText('C E R T I F I É E', 0, -22);
+  x.font = `800 27px ${F}`; x.fillText('MÉTÉOPTIMISTE', 0, 20);
+  x.font = `700 18px ${F}`; x.fillText('★  ★  ★', 0, 58);
   x.restore();
   return cv;
 }
