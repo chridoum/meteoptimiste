@@ -1,0 +1,14 @@
+{
+  "name": "Météoptimiste",
+  "short_name": "Météoptimiste",
+  "description": "La vraie météo… et celle que vous préférez.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1D4F86",
+  "theme_color": "#1D4F86",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
